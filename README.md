@@ -5,6 +5,8 @@
 [![GenVM checks](https://github.com/mahdidaawsh-commits/flow-align/actions/workflows/checks.yml/badge.svg)](https://github.com/mahdidaawsh-commits/flow-align/actions/workflows/checks.yml)
 [Contract](contracts/flow_align.py) · [Direct tests](tests/direct) · [Submission](SUBMISSION.md)
 
+[StudioNet contract](https://explorer-studio.genlayer.com/address/0xe1EFCA2058082107C4966a549b955053830d7631) · [Proof journal](proofs/studionet.json) · [Hosted verification](https://github.com/mahdidaawsh-commits/flow-align/actions/runs/46977917366)
+
 Two gauges on the same river can record different amounts of flow and different timing. FlowAlign divides each daily sequence by its own total, then finds the exact minimum average number of days needed to align those normalized distributions. It stores the ordered transport plan and exposes a lag gate other contracts can read.
 
 ```mermaid
@@ -35,7 +37,24 @@ At each boundary between dates, the absolute imbalance of the two prefixes is a 
 | `get_alignment(id)` | Read the complete normalized evidence and plan. |
 | `lag_gate(id, max_days, minimum_bps)` | Report whether the ordered plan moves at least the requested percentage of mass within the lag limit. Also return the smallest lag that meets the target. |
 
-`lag_gate` uses integer cross-multiplication, including at a one-basis-point boundary. Signed average displacement is positive when the mass in the second distribution is centered later. The lag profile describes the ordered plan. This is a timing metric for normalized daily records, and the plan's movements do not identify physical parcels of water. USGS may revise approved records, so a later comparison can have a new ID.
+`lag_gate` uses integer cross-multiplication, including at a one-basis-point boundary. Signed average displacement is positive when the mass in the second distribution is centered later. Each movement pairs timestamps in normalized records. USGS may revise approved records, so a later comparison can have a new ID.
+
+## StudioNet proof
+
+The comparison uses 14 approved readings per gauge from January 5–18, 2024. The finalized plan has 27 movements and an exact mean absolute displacement of `18466742000000000000000 / 160108944000000000000000` days, about 0.11534 days. [Montague gauge](https://waterdata.usgs.gov/monitoring-location/USGS-01438500/) · [Trenton gauge](https://waterdata.usgs.gov/monitoring-location/USGS-01463500/)
+
+| Maximum lag | Required mass | Contract result |
+| --- | ---: | --- |
+| 0 days | 88.46% | Passed |
+| 0 days | 88.47% | Failed. Minimum lag is one day. |
+| 31 days | 100% | Passed. Minimum lag is one day. |
+
+The deployment finalized with 4 of 5 agree votes. The comparison finalized with 3 of 5. Replay checks the exact deployed source, both receipts, both USGS series, all movements, and the three onchain gate decisions. [Deployment transaction](https://explorer-studio.genlayer.com/tx/0x2d8f4ab68fa45a760fe5d7f39c5492efcf509c3c35d0c65384ecfd965a9a437a) · [Comparison transaction](https://explorer-studio.genlayer.com/tx/0x8ca04088f5a0210c9bc2b5e1451274beda549e23d5526af99ed8ff87bb881096)
+
+```sh
+npm ci
+npm run verify
+```
 
 ## Checks
 
